@@ -504,7 +504,7 @@ function AddScreen({
     scrollFocusMode.current = null;
   }
 
-  // мобильность
+  // флаг мобильной вёрстки (используем и в DraftBlock)
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 640px)");
@@ -598,6 +598,7 @@ function AddScreen({
                   onCancel={cancelDraft}
                   detailsOpen={detailsOpen}
                   setDetailsOpen={setDetailsOpen}
+                  isMobile={isMobile}
                 />
               )}
             </div>
@@ -640,33 +641,24 @@ function Block({ booking }: { booking: Booking }) {
 // ---------- Черновик + панель ----------
 function DraftBlock({
   draft, valid, onPointerDown, onPointerMove, onPointerUp, gridRef,
-  form, setForm, onSave, onCancel, detailsOpen, setDetailsOpen,
+  form, setForm, onSave, onCancel, detailsOpen, setDetailsOpen, isMobile,
 }: {
   draft: Draft;
   valid: boolean;
   onPointerDown: (e: React.PointerEvent, mode: "move" | "resize-top" | "resize-bottom") => void;
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
-  gridRef: React.RefObject<HTMLDivElement>;
+  gridRef: React.RefObject<HTMLDivElement | null>;
   form: { teacher?: Teacher; type?: LessonType; note?: string };
   setForm: React.Dispatch<React.SetStateAction<{ teacher?: Teacher; type?: LessonType; note?: string }>>;
   onSave: () => void | Promise<void>;
   onCancel: () => void;
   detailsOpen: boolean;
   setDetailsOpen: (v: boolean) => void;
+  isMobile: boolean;
 }) {
   const top = (draft.start - START_MIN) * PX_PER_MIN;
   const height = (draft.end - draft.start) * PX_PER_MIN;
-
-  // моб. брейкпоинт
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 640px)");
-    const cb = () => setIsMobile(mq.matches);
-    cb();
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
-  }, []);
 
   // позиция панели (desktop)
   const [panelTop, setPanelTop] = useState<number>(0);
@@ -680,7 +672,7 @@ function DraftBlock({
   }, [gridRef]);
 
   useEffect(() => {
-    if (isMobile) return;
+    if (isMobile) return; // позиционирование панели — только для десктопа
     const cont = gridRef.current; if (!cont) return;
     const y = top - scrollTop;
     const approxPanelH = panelRef.current ? panelRef.current.offsetHeight : 220;
@@ -909,7 +901,7 @@ function OverviewScreen({
     return () => { mounted = false; };
   }, [loadChunk, today]);
 
-  // бесконечная прокрутка (аккуратно с ref)
+  // бесконечная прокрутка
   useEffect(() => {
     if (!bootstrapped || !hasMore) return;
     const target = sentinelRef.current;
@@ -955,7 +947,7 @@ function OverviewScreen({
         map.set(b.date, { Белый: [], Серый: [], Черный: [] } as Record<Room, Booking[]>);
       }
       const day = map.get(b.date);
-      if (!day) continue; // защита
+      if (!day) continue;
       (day[b.room] ?? (day[b.room] = [])).push(b);
     }
 
@@ -999,7 +991,7 @@ function OverviewScreen({
           <div className="space-y-8">
             {sections.map((sec, idx) => (
               <section key={sec.date} className={`pb-6 ${idx < sections.length - 1 ? "mb-6 border-b border-dashed border-neutral-800/80" : ""}`}>
-                <div className="mb-3 flex items-center gap-3">
+                <div className="mb-3 flex items_center gap-3">
                   <div className="inline-flex items-center rounded-lg border border-neutral-700/70 bg-neutral-800/60 px-3 py-1.5 text-sm text-neutral-200">{dm(sec.date)}</div>
                   <div className="text-xs text-neutral-500">{(sec.byRoom.Белый.length + sec.byRoom.Серый.length + sec.byRoom.Черный.length) || 0} записей</div>
                 </div>
@@ -1010,7 +1002,7 @@ function OverviewScreen({
                     if (!list || list.length === 0) return null;
                     return (
                       <div key={r} className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4">
-                        <div className="mb-2 flex items-center justify-between"><div className="text-sm font-medium text-neutral-200">{r}</div></div>
+                        <div className="mb-2 flex items-center justify_between"><div className="text-sm font-medium text-neutral-200">{r}</div></div>
                         <div className="flex flex-wrap gap-2">
                           {list.map((b) => (
                             <span key={b.id} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs border-neutral-700 bg-neutral-800/60 text-neutral-200" title={`${m2hm(b.start)}–${m2hm(b.end)} • ${b.teacher} • ${b.type}${b.note ? " — " + b.note : ""}`}>
@@ -1051,7 +1043,7 @@ function DeleteChipControls({
       <button type="button" onClick={(e) => { e.stopPropagation(); setPendingDeleteId(null); }} className="inline-flex items-center rounded-md border border-neutral-600 px-2 py-[2px] text-[10px] hover:bg-neutral-700/50" title="Отмена удаления">Нет</button>
     </span>
   ) : (
-    <button type="button" onClick={(e) => { e.stopPropagation(); setPendingDeleteId(id); }} className="ml-1 inline-flex items-center rounded-md border border-neutral-600 px-1 py-[2px] text-[10px] hover:bg-neutral-700" title="Удалить бронь">
+    <button type="button" onClick={(e) => { e.stopPropagation(); setPendingDeleteId(id); }} className="ml-1 inline-flex items-center rounded-md border border-neutral-600 px-1 py-[2px] text_[10px] hover:bg-neutral-700" title="Удалить бронь">
       <X className="h-3 w-3" />
     </button>
   );
